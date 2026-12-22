@@ -4,11 +4,10 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 
 @Service
-public class ShareService {
-    // saves to the database
+public class SubmissionService {
     private final JdbcClient jdbc;
 
-    public ShareService(JdbcClient jdbc) {
+    public SubmissionService(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
 
