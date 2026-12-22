@@ -9,9 +9,9 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class BotConfig {
     @Bean
-    public JDA jda(@Value("${DISCORD_TOKEN}") String token, PingListener pingListener) {
+    public JDA jda(@Value("${DISCORD_TOKEN}") String token, PingListener pingListener, ShareListener shareListener) {
         return JDABuilder.createLight(token)
-                .addEventListeners(pingListener)
+                .addEventListeners(pingListener, shareListener)
                 .build();
     }
 }

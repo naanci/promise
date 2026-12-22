@@ -1,0 +1,6 @@
+CREATE TABLE shares (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    discord_user_id BIGINT NOT NULL,
+    caption TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
