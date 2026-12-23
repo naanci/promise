@@ -1,5 +1,8 @@
 package com.promise.backend;
 
+import net.dv8tion.jda.api.EmbedBuilder;
+import net.dv8tion.jda.api.entities.Message;
+import net.dv8tion.jda.api.entities.MessageEmbed;
 import net.dv8tion.jda.api.events.guild.GuildReadyEvent;
 import net.dv8tion.jda.api.events.interaction.command.CommandAutoCompleteInteractionEvent;
 import net.dv8tion.jda.api.events.interaction.command.SlashCommandInteractionEvent;
@@ -24,6 +27,7 @@ public class SubmissionListener extends ListenerAdapter {
     private static final String CAPTION = "caption";
     private static final String UNSHARE = "unshare";
     private static final String ITEM = "item";
+    private static final String PREVIEW = "preview";
 
     private static final int MAX_CAPTION_LENGTH = 100;
 
@@ -42,7 +46,8 @@ public class SubmissionListener extends ListenerAdapter {
                                     .setMaxLength(MAX_CAPTION_LENGTH)),
                     Commands.slash(UNSHARE, "Remove something you shared for the next drop")
                             .addOptions(new OptionData(OptionType.STRING, ITEM, "Which share?", true)
-                                    .setAutoComplete(true)))
+                                    .setAutoComplete(true)),
+                    Commands.slash(PREVIEW, "See everything you've shared for the next drop"))
                 .queue();
         log.info("Bot is ready in {}", event.getGuild().getName());
     }
@@ -52,6 +57,7 @@ public class SubmissionListener extends ListenerAdapter {
         switch (event.getName()) {
             case SHARE -> handleShare(event);
             case UNSHARE -> handleUnshare(event);
+            case PREVIEW -> handlePreview(event);
             default -> { }
         }
     }
@@ -87,7 +93,6 @@ public class SubmissionListener extends ListenerAdapter {
             return;
         }
 
-        // ephemeral: only the person who typed the command sees this
         event.reply("Saved for the next drop: " + caption).setEphemeral(true).queue();
     }
 
@@ -97,7 +102,6 @@ public class SubmissionListener extends ListenerAdapter {
             long shareId = Long.parseLong(event.getOption(ITEM).getAsString());
             removed = submissionService.deleteFromCurrentDrop(event.getUser().getIdLong(), shareId);
         } catch (NumberFormatException e) {
-            // they typed their own text instead of picking a suggestion
             event.reply("Please pick one of the suggested shares.").setEphemeral(true).queue();
             return;
         } catch (Exception e) {
@@ -109,6 +113,36 @@ public class SubmissionListener extends ListenerAdapter {
         String message = removed.map(caption -> "Removed from the next drop: " + caption)
                 .orElse("Couldn't find that share in the current drop.");
         event.reply(message).setEphemeral(true).queue();
+    }
+
+    private void handlePreview(SlashCommandInteractionEvent event) {
+        List<MessageEmbed> cards;
+        try {
+            cards = submissionService.findInCurrentDrop(event.getUser().getIdLong())
+                    .stream()
+                    .map(share -> new EmbedBuilder().setDescription(share.caption()).build())
+                    .toList();
+        } catch (Exception e) {
+            log.error("Failed to preview submissions for user {}", event.getUser().getId(), e);
+            event.reply("Could not load your shares, please try again.").setEphemeral(true).queue();
+            return;
+        }
+
+        if (cards.isEmpty()) {
+            event.reply("You haven't shared anything for the next drop yet.").setEphemeral(true).queue();
+            return;
+        }
+
+        int perMessage = Message.MAX_EMBED_COUNT;
+        event.reply("Your shares for the next drop (" + cards.size() + "):")
+                .addEmbeds(cards.subList(0, Math.min(perMessage, cards.size())))
+                .setEphemeral(true)
+                .queue();
+        for (int from = perMessage; from < cards.size(); from += perMessage) {
+            event.getHook().sendMessageEmbeds(cards.subList(from, Math.min(from + perMessage, cards.size())))
+                    .setEphemeral(true)
+                    .queue();
+        }
     }
 
     private static String toLabel(String caption) {

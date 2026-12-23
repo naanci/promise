@@ -26,6 +26,10 @@ public class SubmissionService {
                 .update();
     }
 
+    public List<Share> findInCurrentDrop(long discordUserId) {
+        return findInCurrentDrop(discordUserId, "", Integer.MAX_VALUE);
+    }
+
     public List<Share> findInCurrentDrop(long discordUserId, String search, int limit) {
         DropSchedule.DropWindow drop = dropSchedule.windowAt(Instant.now());
         return jdbc.sql("""
