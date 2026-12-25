@@ -1,19 +1,18 @@
-package com.promise.backend;
-
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
+package com.promise.backend.submission;
 
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 @Component
 public class DropSchedule {
     private static final int DROP_LENGTH_DAYS = 14;
 
-    public record DropWindow(OffsetDateTime start, OffsetDateTime end) { }
+    public record DropWindow(OffsetDateTime start, OffsetDateTime end) {}
 
     private final LocalDate firstDropStart;
     private final ZoneId timezone;
@@ -24,7 +23,8 @@ public class DropSchedule {
     }
 
     public DropWindow windowAt(Instant moment) {
-        long days = ChronoUnit.DAYS.between(firstDropStart, moment.atZone(timezone).toLocalDate());
+        long days =
+                ChronoUnit.DAYS.between(firstDropStart, moment.atZone(timezone).toLocalDate());
         long dropsSinceFirst = Math.floorDiv(days, DROP_LENGTH_DAYS);
         LocalDate start = firstDropStart.plusDays(dropsSinceFirst * DROP_LENGTH_DAYS);
         return new DropWindow(midnight(start), midnight(start.plusDays(DROP_LENGTH_DAYS)));

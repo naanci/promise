@@ -1,10 +1,9 @@
-package com.promise.backend;
-
-import org.junit.jupiter.api.Test;
-
-import java.time.Instant;
+package com.promise.backend.submission;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
 
 class DropScheduleTest {
     private final DropSchedule schedule = new DropSchedule("2026-12-21", "America/New_York");
